@@ -2,9 +2,9 @@
 // space (x right, y up, z forward) and transformed by the player's attitude each frame. The same
 // mesh is drawn for the chase view and hidden in the cockpit view.
 
-const AIRFRAME = [0.66, 0.68, 0.71];
-const PANEL = [0.46, 0.48, 0.51];
-const UNDERSIDE = [0.38, 0.41, 0.46];
+const AIRFRAME = [0.74, 0.75, 0.77];
+const PANEL = [0.42, 0.44, 0.47];
+const UNDERSIDE = [0.32, 0.35, 0.40];
 const ACCENT = [0.93, 0.42, 0.13];
 const DARK = [0.16, 0.17, 0.19];
 const GLASS = [0.12, 0.20, 0.30];
@@ -112,8 +112,9 @@ export class Aircraft {
     this.quad(base[2], apexMid, apexR, base[2], GLASS);
     this.push(base[0], base[1], base[2], [0.08, 0.13, 0.18]);
     this.push(base[0], base[2], base[3], [0.08, 0.13, 0.18]);
-    // Canopy frame rails.
+    // Canopy frame rails and the anti-glare panel ahead of the windscreen.
     this.push([0.58, 0.62, 2.7], [0.52, 0.44, 4.5], [0.0, 0.98, 3.2], DARK);
+    this.quad([0.34, 0.62, 4.55], [-0.34, 0.62, 4.55], [-0.10, 0.30, 6.35], [0.10, 0.30, 6.35], [0.10, 0.10, 0.11]);
 
     // Wings: clipped delta, thick at the root, swept and thin at the tip.
     for (const s of [1, -1]) {
@@ -123,6 +124,11 @@ export class Aircraft {
         0.30, AIRFRAME);
       // Accent stripe outboard.
       this.quad([3.55 * s, 0.31, 0.05], [4.75 * s, 0.21, -1.55], [4.62 * s, 0.21, -2.1], [3.62 * s, 0.31, -0.75], ACCENT);
+      // Leading-edge highlight and a wingtip rail, so the planform reads at a glance.
+      this.quad([0.9 * s, 0.33, 2.05], [5.02 * s, 0.11, -1.28], [5.02 * s, 0.11, -1.72], [0.9 * s, 0.33, 1.58], [0.86, 0.87, 0.88]);
+      this.quad([4.95 * s, 0.02, 0.9], [5.12 * s, 0.02, 0.9], [5.12 * s, 0.02, -1.1], [4.95 * s, 0.02, -1.1], [0.90, 0.90, 0.88]);
+      this.quad([4.95 * s, 0.16, 0.9], [5.12 * s, 0.16, 0.9], [5.12 * s, 0.16, -1.1], [4.95 * s, 0.16, -1.1], [0.90, 0.90, 0.88]);
+      this.quad([4.95 * s, 0.02, -1.1], [5.12 * s, 0.02, -1.1], [5.12 * s, 0.16, -1.1], [4.95 * s, 0.16, -1.1], [0.72, 0.72, 0.70]);
       // Wing root fairing, so the wing meets the barrel rather than cutting into it.
       this.quad([0.7 * s, 0.24, 2.2], [1.5 * s, 0.16, 1.6], [1.5 * s, 0.16, -2.0], [0.7 * s, 0.26, -2.4], [0.70, 0.72, 0.74]);
       // Under-wing pylon and store.

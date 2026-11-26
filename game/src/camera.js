@@ -15,7 +15,7 @@ export class Camera {
     this.shake = 0;
     this.primed = false;
     // Slight lateral offset: dead astern hides the wing form, three-quarter shows it.
-    this.offset = { back: 27, up: 7.4, side: 3.2 };
+    this.offset = { back: 24, up: 6.6, side: 3.0 };
   }
 
   update(dt, plane, time) {

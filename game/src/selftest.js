@@ -74,6 +74,23 @@ export function runSelfTest(game) {
   snap('strike');
   log.push({ tag: 'strike-hits', hits: game.mission.hits, alive: game.mission.beacons.filter((x) => x.alive).length });
 
+  // 5. Fly through the first rift gate and check the mission credits it.
+  game.keys.clear();
+  game.start('canyon');
+  const g0 = game.mission.scene.gates[0];
+  const p0 = game.flight;
+  p0.pos = [g0.pos[0] - g0.dir[0] * 90, g0.pos[1], g0.pos[2] - g0.dir[2] * 90];
+  p0.yaw = Math.atan2(g0.dir[0], g0.dir[2]);
+  p0.pitch = 0;
+  p0.roll = 0;
+  p0.speed = 120;
+  p0.onGround = false;
+  p0.airborne = true;
+  p0.throttle = 0.7;
+  p0.thrust = 0.7;
+  for (let i = 0; i < 120; i++) game.update(1 / 60);
+  log.push({ tag: 'gate-pass', activeGate: game.mission.activeGate, score: game.mission.score });
+
   const bad = log.filter((l) => l.kt !== undefined && (Number.isNaN(l.kt) || Number.isNaN(l.altFt)));
   console.log('[selftest]', JSON.stringify(log));
   console.log('[selftest] result', bad.length ? 'FAIL' : 'OK');

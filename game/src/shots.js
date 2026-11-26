@@ -125,7 +125,7 @@ export function applyShot(game, name) {
   game.mission.message = '';
   game.mission.messageTimer = 0;
   game.camera.mode = s.view === 'cockpit' ? 'cockpit' : 'chase';
-  game.camera.offset = s.cam ? { ...game.camera.offset, ...s.cam } : { back: 27, up: 7.4, side: 3.2 };
+  game.camera.offset = s.cam ? { ...game.camera.offset, ...s.cam } : { back: 24, up: 6.6, side: 3.0 };
   game.camera.primed = false;
   game.camera.shake = 0;
   game.state = 'flying';
