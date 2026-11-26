@@ -125,6 +125,26 @@ export class Terrain {
     }
     const snow = smoothstep(420, 560, h) * smoothstep(0.62, 0.85, ny);
     if (snow > 0) col = [lerp(col[0], 0.90, snow), lerp(col[1], 0.92, snow), lerp(col[2], 0.95, snow)];
+    // Cast shadow: faces pointing away from sun (sunDir = [-0.42, 0.24, 0.87]) get darker.
+    // Approximate by checking if the face normal opposes the sun's horizontal projection.
+    const sun = PALETTE.sunDir;
+    const sunHorizontal = Math.hypot(sun[0], sun[2]) || 1;
+    const sunDx = sun[0] / sunHorizontal, sunDz = sun[2] / sunHorizontal;
+    // Face normal horizontal component (flipped because normal points up)
+    const nx = -sunDx * (1 - ny * ny); // approximate
+    const nz = -sunDz * (1 - ny * ny);
+    // Better: use the actual surface gradient
+    const d = this.step * 0.5;
+    const hx = this.heightAt(x + d, z) - this.heightAt(x - d, z);
+    const hz = this.heightAt(x, z + d) - this.heightAt(x, z - d);
+    const gradLen = Math.hypot(hx, hz) || 1;
+    const gx = hx / gradLen, gz = hz / gradLen;
+    // Shadow when surface slopes away from sun
+    const shadowDot = gx * sunDx + gz * sunDz;
+    if (shadowDot > 0.15 && ny > 0.3) {
+      const shadow = Math.min(0.35, shadowDot * 0.5);
+      col = [col[0] * (1 - shadow), col[1] * (1 - shadow), col[2] * (1 - shadow)];
+    }
     return col;
   }
 }

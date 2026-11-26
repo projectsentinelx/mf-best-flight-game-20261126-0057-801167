@@ -258,6 +258,20 @@ export class Scene {
           c[1] = lerp(c[1], 0.80, foam * 0.6);
           c[2] = lerp(c[2], 0.76, foam * 0.6);
         }
+        // Sun glint: sharp specular highlight where view reflects sun off water plane.
+        // Compute reflection vector and check alignment with sun.
+        const viewDir = [mx, -cam.pos[1], mz];
+        const viewLen = Math.hypot(viewDir[0], viewDir[1], viewDir[2]) || 1;
+        const vx = viewDir[0] / viewLen, vy = viewDir[1] / viewLen, vz = viewDir[2] / viewLen;
+        // Water normal is [0,1,0], reflection of view across normal:
+        const rx = vx, ry = -vy, rz = vz;
+        const sunAlign = rx * sun[0] + ry * sun[1] + rz * sun[2];
+        const glint = Math.pow(Math.max(0, sunAlign), 48) * (1 - deep) * 1.8;
+        if (glint > 0.02) {
+          c[0] = Math.min(1, c[0] + glint * 1.2);
+          c[1] = Math.min(1, c[1] + glint * 1.0);
+          c[2] = Math.min(1, c[2] + glint * 0.7);
+        }
         const A = [x0, 0, z0], B = [x0 + step, 0, z0], C = [x0 + step, 0, z0 + step], D = [x0, 0, z0 + step];
         r.addTriangle(A, B, C, c, true);
         r.addTriangle(A, C, D, [c[0] * 0.95, c[1] * 0.95, c[2] * 0.97], true);

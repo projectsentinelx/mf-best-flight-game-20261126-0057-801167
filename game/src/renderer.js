@@ -23,6 +23,7 @@ export class Renderer {
     this.light = normalize([...PALETTE.sunDir]);
     this.view = { right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], pos: [0, 0, 0] };
     this.scratch = [0, 0, 0, 0, 0, 0];
+    this.timeOfDay = 'dawn';
   }
 
   setCamera(cam) {
@@ -38,6 +39,7 @@ export class Renderer {
     this.view.pos = cam.pos;
     this.focal = (this.h * 0.5) / Math.tan((cam.fov ?? RENDER.fov) * Math.PI / 360);
     this.roll = cam.roll;
+    this.timeOfDay = cam.timeOfDay ?? 'dawn';
   }
 
   begin() {
@@ -86,7 +88,11 @@ export class Renderer {
       nx /= len; ny /= len; nz /= len;
       const dot = nx * this.light[0] + ny * this.light[1] + nz * this.light[2];
       const sun = Math.max(0, Math.abs(dot) * 0.85 + dot * 0.15);   // two-sided, with a lit and a shade side
-      shade = 0.30 + 0.80 * sun + 0.16 * Math.max(0, ny);
+      // Cast shadow approximation: faces pointing away from sun get ambient only
+      const inShadow = dot < -0.15;
+      const ambient = 0.30 + 0.16 * Math.max(0, ny);
+      const direct = inShadow ? 0 : 0.80 * sun;
+      shade = ambient + direct;
     }
     const cr = Math.min(255, color[0] * shade * 255) | 0;
     const cg = Math.min(255, color[1] * shade * 255) | 0;
@@ -169,11 +175,19 @@ export class Renderer {
     ctx.translate(ow * 0.5, oh * 0.5);
     ctx.rotate(-cam.roll);
     ctx.translate(-ow * 0.5, -oh * 0.5);
+
+    // Dawn sky gradient - more dramatic, deeper zenith, warmer horizon
+    const isDawn = this.timeOfDay === 'dawn';
+    const zenith = isDawn ? PALETTE.zenith : PALETTE.zenith;
+    const skyMid = isDawn ? [0.38, 0.44, 0.62] : PALETTE.skyMid;
+    const horizonCol = isDawn ? [0.98, 0.78, 0.55] : PALETTE.horizon;
+    const hazeCol = isDawn ? [0.85, 0.75, 0.68] : PALETTE.haze;
+
     const g = ctx.createLinearGradient(0, horizon - oh * 1.15, 0, horizon + 40);
-    g.addColorStop(0, rgb(PALETTE.zenith));
-    g.addColorStop(0.62, rgb(PALETTE.skyMid));
-    g.addColorStop(0.93, rgb(PALETTE.horizon));
-    g.addColorStop(1, rgb(PALETTE.haze));
+    g.addColorStop(0, rgb(zenith));
+    g.addColorStop(0.55, rgb(skyMid));
+    g.addColorStop(0.88, rgb(horizonCol));
+    g.addColorStop(1, rgb(hazeCol));
     ctx.fillStyle = g;
     ctx.fillRect(-ow, -oh, ow * 3, oh * 3);
 
@@ -182,17 +196,25 @@ export class Renderer {
     const sp = this.project(sunWorld, this.scratch);
     if (sp && sp[0] * s > -400 && sp[0] * s < ow + 400) {
       const sx = sp[0] * s, sy = sp[1] * s;
-      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 300);
-      glow.addColorStop(0, 'rgba(255,238,205,0.95)');
-      glow.addColorStop(0.07, 'rgba(255,226,180,0.55)');
-      glow.addColorStop(0.35, 'rgba(255,190,130,0.16)');
+      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 360);
+      glow.addColorStop(0, 'rgba(255,245,215,0.98)');
+      glow.addColorStop(0.05, 'rgba(255,230,185,0.65)');
+      glow.addColorStop(0.25, 'rgba(255,195,140,0.22)');
       glow.addColorStop(1, 'rgba(255,170,110,0)');
       ctx.fillStyle = glow;
-      ctx.fillRect(sx - 300, sy - 300, 600, 600);
-      ctx.fillStyle = 'rgba(255,247,228,0.92)';
+      ctx.fillRect(sx - 360, sy - 360, 720, 720);
+      ctx.fillStyle = 'rgba(255,250,235,0.95)';
       ctx.beginPath();
-      ctx.arc(sx, sy, 14, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 16, 0, Math.PI * 2);
       ctx.fill();
+      // Sun reflection streak on water (handled in drawWater, but add a subtle screen-space hint)
+      if (sy < horizon + 20) {
+        const streak = ctx.createLinearGradient(0, sy, 0, oh);
+        streak.addColorStop(0, 'rgba(255,235,200,0.12)');
+        streak.addColorStop(1, 'rgba(255,220,170,0)');
+        ctx.fillStyle = streak;
+        ctx.fillRect(0, sy, ow, oh - sy);
+      }
     }
     ctx.restore();
 
@@ -209,9 +231,10 @@ export class Renderer {
       const r = clampNum(c.radius * this.focal * s / p[2], 8, 340);
       const fade = clampNum(1 - (p[2] / 8200), 0.06, 0.82);
       const cg = ctx.createRadialGradient(px, py - r * 0.15, r * 0.05, px, py, r);
-      cg.addColorStop(0, `rgba(255,240,226,${0.62 * fade})`);
-      cg.addColorStop(0.45, `rgba(246,222,206,${0.30 * fade})`);
-      cg.addColorStop(1, 'rgba(232,206,196,0)');
+      const cloudAlpha = isDawn ? 0.7 : 0.62;
+      cg.addColorStop(0, `rgba(255,245,230,${cloudAlpha * fade})`);
+      cg.addColorStop(0.4, `rgba(250,230,215,${0.38 * fade})`);
+      cg.addColorStop(1, 'rgba(235,215,205,0)');
       ctx.fillStyle = cg;
       ctx.beginPath();
       ctx.ellipse(px, py, r, r * 0.42, 0, 0, Math.PI * 2);

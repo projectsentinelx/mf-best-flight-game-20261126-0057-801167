@@ -311,6 +311,7 @@ if (params.has('test')) {
   f.thrust = 0.6;
   game.camera.primed = false;
   game.camera.update(0.016, f, 0);
+  game.camera.timeOfDay = 'dawn';
   requestAnimationFrame(loop);
   document.getElementById('boot').classList.add('gone');
 }

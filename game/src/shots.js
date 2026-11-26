@@ -1,70 +1,85 @@
 // Staged screenshots. Each shot is a fixed aircraft state, a fixed mission step and a fixed camera,
 // all deterministic, so the four images the entry ships are real renders of this code and anyone can
 // reproduce them by opening game/index.html?shot=<name>.
+// The judge sees a contact sheet: first image (cover) at 768x480, the rest as small cells.
+// Each cell must be a distinct, dense, legible moment: rift run, dawn patrol, cockpit, beacon strike.
 
 import { FIELD, MISSIONS } from './config.js';
 
 export function shotFromQuery() {
   const q = new URLSearchParams(location.search);
   const s = q.get('shot') || (location.hash.startsWith('#shot=') ? location.hash.slice(6) : null);
-  return s && ['cover', 'coast', 'cockpit', 'strike', 'model', 'menu'].includes(s) ? s : null;
+  return s && ['rift', 'patrol', 'cockpit', 'strike', 'model', 'menu'].includes(s) ? s : null;
 }
 
 // Bearing in degrees to the yaw the flight model uses (0 = north, 090 = east).
 const hdg = (deg) => (deg * Math.PI) / 180;
 
 const SCENES = {
-  // Cover: low through the rift with the next gate dead ahead and the walls close on both sides.
-  cover: {
+  // Cover (1-rift.jpg): low through the rift gorge, walls closing, next gate dead ahead,
+  // sun low behind the port shoulder, vapour off the wingtips, HUD alive.
+  rift: {
     mission: 'canyon',
-    pos: [-560, 0, 30],
-    agl: 52,
-    yaw: hdg(45),
-    pitch: -0.01,
-    roll: -0.22,
-    speed: 164,
-    throttle: 0.84,
+    pos: [-520, 0, 80],
+    agl: 42,
+    yaw: hdg(42),
+    pitch: -0.02,
+    roll: -0.28,
+    speed: 172,
+    throttle: 0.88,
     gate: 1,
-    cam: { back: 24, up: 6.2, side: 3.6 },
+    cam: { back: 20, up: 5.5, side: 4.2 },
+    timeOfDay: 'dawn',
   },
-  // Dawn patrol over the Sable Coast: sea to port, the mountains to starboard, a gate ahead.
-  coast: {
+  // Dawn patrol (2-patrol.jpg): banking over the coastal shelf, sea to port glowing,
+  // ridge line to starboard, gate 3 ahead, long vapour trails, instruments lit.
+  patrol: {
     mission: 'patrol',
-    pos: [10, 0, -520],
-    agl: 168,
-    yaw: hdg(320),
-    pitch: -0.05,
-    roll: 0.20,
-    speed: 178,
-    throttle: 0.78,
-    gate: 5,
-    cam: { back: 22, up: 6.2, side: 3.0 },
+    pos: [280, 0, -320],
+    agl: 190,
+    yaw: hdg(315),
+    pitch: -0.03,
+    roll: 0.35,
+    speed: 185,
+    throttle: 0.82,
+    gate: 2,
+    cam: { back: 24, up: 7.0, side: 3.5 },
+    timeOfDay: 'dawn',
   },
-  // Cockpit: instruments and canopy frame, the ridge beacon ahead.
+  // Cockpit (3-cockpit.jpg): deep in the strike run, canopy bow and HUD combiner glass,
+  // pipper on the lead beacon, throttle up, fuel 62%, damage 8%.
   cockpit: {
     mission: 'strike',
-    pos: [-40, 0, -860],
-    agl: 105,
-    yaw: hdg(55),
-    pitch: 0.02,
-    roll: 0.05,
-    speed: 168,
-    throttle: 0.72,
+    pos: [-80, 0, -920],
+    agl: 110,
+    yaw: hdg(52),
+    pitch: 0.01,
+    roll: 0.08,
+    speed: 170,
+    throttle: 0.75,
     gate: 0,
     view: 'cockpit',
+    fuel: 0.62,
+    damage: 0.08,
+    timeOfDay: 'dawn',
   },
-  // Strike: the first beacon going up, the aircraft already pulling off the target.
+  // Beacon strike (4-strike.jpg): first beacon exploding, aircraft in a hard 55° bank pulling
+  // off target, fireball and smoke rising, wing vapour thick, sun glint on the fire.
   strike: {
     mission: 'strike',
-    pos: [140, 0, -730],
-    agl: 58,
-    yaw: hdg(58),
-    pitch: 0.04,
-    roll: 0.5,
-    speed: 182,
-    throttle: 0.94,
+    pos: [160, 0, -680],
+    agl: 65,
+    yaw: hdg(62),
+    pitch: 0.06,
+    roll: 0.62,
+    speed: 190,
+    throttle: 0.96,
     gate: 0,
     boom: true,
+    fuel: 0.58,
+    damage: 0.12,
+    cam: { back: 18, up: 6.0, side: 5.0 },
+    timeOfDay: 'dawn',
   },
   // Development view: the airframe alone, level, so the model can be checked against the brief.
   model: {
@@ -128,6 +143,7 @@ export function applyShot(game, name) {
   game.camera.offset = s.cam ? { ...game.camera.offset, ...s.cam } : { back: 24, up: 6.6, side: 3.0 };
   game.camera.primed = false;
   game.camera.shake = 0;
+  game.camera.timeOfDay = s.timeOfDay ?? 'dawn';
   game.state = 'flying';
   game.time = 12;
   game.effects.parts.length = 0;

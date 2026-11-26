@@ -14,6 +14,7 @@ export class Camera {
     this.mode = 'chase';
     this.shake = 0;
     this.primed = false;
+    this.timeOfDay = 'dawn';
     // Slight lateral offset: dead astern hides the wing form, three-quarter shows it.
     this.offset = { back: 24, up: 6.6, side: 3.0 };
   }

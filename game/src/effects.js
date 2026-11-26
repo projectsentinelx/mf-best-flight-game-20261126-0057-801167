@@ -69,15 +69,28 @@ export class Effects {
   vapour(tips, plane, dt) {
     this.vapourAcc = (this.vapourAcc ?? 0) + dt;
     const g = Math.abs(plane.roll);
-    if (g < 0.75 && plane.radarAlt > 60) return;
-    if (this.vapourAcc < 0.03) return;
+    const highAlt = plane.radarAlt > 60;
+    if (g < 0.75 && highAlt && plane.speed < 120) return;
+    if (this.vapourAcc < (highAlt ? 0.06 : 0.03)) return;
     this.vapourAcc = 0;
     for (const t of tips) {
+      // Wingtip vortices: tighter, longer-lived at high alt
+      const vortexLife = highAlt ? 1.8 : 0.55;
+      const vortexSize = highAlt ? 0.7 : 0.9;
       this.parts.push({
         x: t[0], y: t[1], z: t[2], vx: 0, vy: 0, vz: 0,
-        life: 0.55, max: 0.55, size: 0.9,
-        color: [0.95, 0.97, 1.0], smoke: true, light: false,
+        life: vortexLife, max: vortexLife, size: vortexSize,
+        color: highAlt ? [0.85, 0.9, 1.0] : [0.95, 0.97, 1.0],
+        smoke: true, light: false, vortex: highAlt,
       });
+      // Contrails at high altitude: faint white streaks
+      if (highAlt && plane.speed > 140) {
+        this.parts.push({
+          x: t[0], y: t[1], z: t[2], vx: 0, vy: -0.5, vz: 0,
+          life: 3.0, max: 3.0, size: 0.5,
+          color: [0.9, 0.93, 1.0], smoke: true, light: false, contrail: true,
+        });
+      }
     }
   }
 
@@ -89,7 +102,15 @@ export class Effects {
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.vy -= (p.smoke ? 1.2 : 9.8) * dt;
       p.vx *= 1 - dt * 0.9; p.vz *= 1 - dt * 0.9;
-      if (p.smoke) { p.size += dt * 3.4; p.vy += dt * 1.6; }
+      if (p.smoke) {
+        p.size += dt * (p.contrail ? 0.8 : 3.4);
+        p.vy += dt * 1.6;
+        // Vortices drift down and spread
+        if (p.vortex) {
+          p.vy -= dt * 2.0;
+          p.size += dt * 1.2;
+        }
+      }
       if (p.grow) p.size += dt * p.grow;
       if (!p.smoke && p.y < this.terrain.heightAt(p.x, p.z) + 1) {
         p.y = this.terrain.heightAt(p.x, p.z) + 1;
@@ -114,7 +135,10 @@ export class Effects {
         const a = clamp(p.life / p.max, 0, 1);
         const c = p.color;
         ctx.globalCompositeOperation = p.light ? 'lighter' : 'source-over';
-        ctx.fillStyle = `rgba(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0},${p.smoke ? a * 0.20 : a * 0.9})`;
+        const alpha = p.smoke ? a * 0.20 : a * 0.9;
+        // Contrails: thinner, more transparent
+        const finalAlpha = p.contrail ? alpha * 0.3 : alpha;
+        ctx.fillStyle = `rgba(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0},${finalAlpha})`;
         ctx.beginPath();
         ctx.arc(sx, sy, r, 0, Math.PI * 2);
         ctx.fill();
