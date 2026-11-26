@@ -229,7 +229,7 @@ export class Scene {
 
   drawWater(r, cam) {
     const t = this.terrain;
-    const n = 10, size = WORLD.size * 1.15, step = size / n, half = size / 2;
+    const n = 12, size = WORLD.size * 1.15, step = size / n, half = size / 2;
     const sun = PALETTE.sunDir;
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
@@ -242,39 +242,40 @@ export class Scene {
         // Depth drives the colour: turquoise over the shelf, deep blue out past the drop-off.
         const depth = Math.max(0, -floor);
         const deep = smoothstep(3, 110, depth);
-        const specBase = Math.pow(Math.max(0, (sun[1] + 0.30) / 1.3), 20);
         const inv = 1 / (dist || 1);
-        const hx = sun[0] - mx * inv, hy = sun[1] + 0.35, hz = sun[2] - mz * inv;
-        const hl = Math.hypot(hx, hy, hz) || 1;
-        const spec = Math.pow(Math.max(0, hy / hl), 26) * (0.6 + specBase);
-        const c = [
-          lerp(0.20, PALETTE.water[0], deep) + spec * 0.75,
-          lerp(0.42, PALETTE.water[1], deep) + spec * 0.58,
-          lerp(0.44, PALETTE.water[2], deep) + spec * 0.40,
-        ];
-        const foam = 1 - smoothstep(0, 2.4, depth);
-        if (foam > 0) {
-          c[0] = lerp(c[0], 0.78, foam * 0.6);
-          c[1] = lerp(c[1], 0.80, foam * 0.6);
-          c[2] = lerp(c[2], 0.76, foam * 0.6);
-        }
-        // Sun glint: sharp specular highlight where view reflects sun off water plane.
-        // Compute reflection vector and check alignment with sun.
+        // View vector from water to camera
         const viewDir = [mx, -cam.pos[1], mz];
         const viewLen = Math.hypot(viewDir[0], viewDir[1], viewDir[2]) || 1;
         const vx = viewDir[0] / viewLen, vy = viewDir[1] / viewLen, vz = viewDir[2] / viewLen;
-        // Water normal is [0,1,0], reflection of view across normal:
+        // Sun reflection vector (view reflected across water normal [0,1,0])
         const rx = vx, ry = -vy, rz = vz;
         const sunAlign = rx * sun[0] + ry * sun[1] + rz * sun[2];
-        const glint = Math.pow(Math.max(0, sunAlign), 48) * (1 - deep) * 1.8;
-        if (glint > 0.02) {
-          c[0] = Math.min(1, c[0] + glint * 1.2);
-          c[1] = Math.min(1, c[1] + glint * 1.0);
-          c[2] = Math.min(1, c[2] + glint * 0.7);
+        // Fresnel term - stronger at glancing angles
+        const fresnel = Math.pow(1 - Math.max(0, vy), 3.5);
+        // Specular highlight - sharp for calm water
+        const spec = Math.pow(Math.max(0, sunAlign), 52) * (1 - deep) * fresnel * 2.5;
+        // Base water color with depth
+        const c = [
+          lerp(0.12, PALETTE.water[0], deep) + spec * 1.0,
+          lerp(0.32, PALETTE.water[1], deep) + spec * 0.8,
+          lerp(0.40, PALETTE.water[2], deep) + spec * 0.5,
+        ];
+        // Foam at shoreline
+        const foam = 1 - smoothstep(0, 2.4, depth);
+        if (foam > 0) {
+          const foamAmt = foam * 0.7 * (1 - deep);
+          c[0] = lerp(c[0], 0.85, foamAmt);
+          c[1] = lerp(c[1], 0.88, foamAmt);
+          c[2] = lerp(c[2], 0.82, foamAmt);
         }
+        // Subtle normal-mapped ripple via view-dependent term
+        const ripple = Math.sin(mx * 0.08 + cam.time * 1.2) * Math.sin(mz * 0.08) * 0.015 * (1 - deep);
+        c[0] = Math.min(1, c[0] + ripple);
+        c[1] = Math.min(1, c[1] + ripple);
+        c[2] = Math.min(1, c[2] + ripple);
         const A = [x0, 0, z0], B = [x0 + step, 0, z0], C = [x0 + step, 0, z0 + step], D = [x0, 0, z0 + step];
         r.addTriangle(A, B, C, c, true);
-        r.addTriangle(A, C, D, [c[0] * 0.95, c[1] * 0.95, c[2] * 0.97], true);
+        r.addTriangle(A, C, D, [c[0] * 0.94, c[1] * 0.94, c[2] * 0.96], true);
       }
     }
   }

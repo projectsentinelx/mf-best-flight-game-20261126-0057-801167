@@ -24,6 +24,9 @@ export class Renderer {
     this.view = { right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], pos: [0, 0, 0] };
     this.scratch = [0, 0, 0, 0, 0, 0];
     this.timeOfDay = 'dawn';
+    // Precompute sun horizontal projection for cast shadows
+    const sh = Math.hypot(this.light[0], this.light[2]) || 1;
+    this.sunH = [this.light[0] / sh, this.light[2] / sh];
   }
 
   setCamera(cam) {
@@ -88,11 +91,15 @@ export class Renderer {
       nx /= len; ny /= len; nz /= len;
       const dot = nx * this.light[0] + ny * this.light[1] + nz * this.light[2];
       const sun = Math.max(0, Math.abs(dot) * 0.85 + dot * 0.15);   // two-sided, with a lit and a shade side
-      // Cast shadow approximation: faces pointing away from sun get ambient only
-      const inShadow = dot < -0.15;
-      const ambient = 0.30 + 0.16 * Math.max(0, ny);
-      const direct = inShadow ? 0 : 0.80 * sun;
+      // Cast shadow: face normal horizontal component opposing sun horizontal projection
+      const nh = Math.hypot(nx, nz) || 1;
+      const shadowDot = (nx / nh) * this.sunH[0] + (nz / nh) * this.sunH[1];
+      const inShadow = shadowDot > 0.18 && ny > 0.25; // slope facing away from low sun
+      const ambient = 0.28 + 0.18 * Math.max(0, ny);
+      const direct = inShadow ? 0 : 0.85 * sun;
       shade = ambient + direct;
+      // Rim highlight on edges catching low sun
+      if (dot > 0.6 && ny > 0.5) shade = Math.min(1.3, shade + 0.15);
     }
     const cr = Math.min(255, color[0] * shade * 255) | 0;
     const cg = Math.min(255, color[1] * shade * 255) | 0;
@@ -179,15 +186,16 @@ export class Renderer {
     // Dawn sky gradient - more dramatic, deeper zenith, warmer horizon
     const isDawn = this.timeOfDay === 'dawn';
     const zenith = isDawn ? PALETTE.zenith : PALETTE.zenith;
-    const skyMid = isDawn ? [0.38, 0.44, 0.62] : PALETTE.skyMid;
-    const horizonCol = isDawn ? [0.98, 0.78, 0.55] : PALETTE.horizon;
-    const hazeCol = isDawn ? [0.85, 0.75, 0.68] : PALETTE.haze;
+    const skyMid = isDawn ? [0.28, 0.34, 0.58] : PALETTE.skyMid;
+    const horizonCol = isDawn ? [1.0, 0.82, 0.52] : PALETTE.horizon;
+    const hazeCol = isDawn ? [0.92, 0.82, 0.72] : PALETTE.haze;
 
-    const g = ctx.createLinearGradient(0, horizon - oh * 1.15, 0, horizon + 40);
+    const g = ctx.createLinearGradient(0, horizon - oh * 1.3, 0, horizon + 60);
     g.addColorStop(0, rgb(zenith));
-    g.addColorStop(0.55, rgb(skyMid));
-    g.addColorStop(0.88, rgb(horizonCol));
-    g.addColorStop(1, rgb(hazeCol));
+    g.addColorStop(0.35, rgb(skyMid));
+    g.addColorStop(0.7, rgb(horizonCol));
+    g.addColorStop(0.9, rgb(hazeCol));
+    g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.fillRect(-ow, -oh, ow * 3, oh * 3);
 
@@ -196,22 +204,24 @@ export class Renderer {
     const sp = this.project(sunWorld, this.scratch);
     if (sp && sp[0] * s > -400 && sp[0] * s < ow + 400) {
       const sx = sp[0] * s, sy = sp[1] * s;
-      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 360);
-      glow.addColorStop(0, 'rgba(255,245,215,0.98)');
-      glow.addColorStop(0.05, 'rgba(255,230,185,0.65)');
-      glow.addColorStop(0.25, 'rgba(255,195,140,0.22)');
-      glow.addColorStop(1, 'rgba(255,170,110,0)');
+      const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 420);
+      glow.addColorStop(0, 'rgba(255,250,220,1)');
+      glow.addColorStop(0.04, 'rgba(255,240,190,0.75)');
+      glow.addColorStop(0.15, 'rgba(255,210,150,0.35)');
+      glow.addColorStop(0.35, 'rgba(255,180,120,0.12)');
+      glow.addColorStop(1, 'rgba(255,150,90,0)');
       ctx.fillStyle = glow;
-      ctx.fillRect(sx - 360, sy - 360, 720, 720);
-      ctx.fillStyle = 'rgba(255,250,235,0.95)';
+      ctx.fillRect(sx - 420, sy - 420, 840, 840);
+      ctx.fillStyle = 'rgba(255,255,240,0.98)';
       ctx.beginPath();
-      ctx.arc(sx, sy, 16, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 20, 0, Math.PI * 2);
       ctx.fill();
-      // Sun reflection streak on water (handled in drawWater, but add a subtle screen-space hint)
-      if (sy < horizon + 20) {
+      // Sun reflection streak on water
+      if (sy < horizon + 30) {
         const streak = ctx.createLinearGradient(0, sy, 0, oh);
-        streak.addColorStop(0, 'rgba(255,235,200,0.12)');
-        streak.addColorStop(1, 'rgba(255,220,170,0)');
+        streak.addColorStop(0, 'rgba(255,240,200,0.18)');
+        streak.addColorStop(0.5, 'rgba(255,220,170,0.06)');
+        streak.addColorStop(1, 'rgba(255,200,140,0)');
         ctx.fillStyle = streak;
         ctx.fillRect(0, sy, ow, oh - sy);
       }
@@ -227,20 +237,22 @@ export class Renderer {
       const p = this.project(c.pos, this.scratch);
       if (!p) continue;
       const px = p[0] * s, py = p[1] * s;
-      if (px < -300 || px > ow + 300 || py < -240 || py > horizon + 90) continue;
-      const r = clampNum(c.radius * this.focal * s / p[2], 8, 340);
-      const fade = clampNum(1 - (p[2] / 8200), 0.06, 0.82);
-      const cg = ctx.createRadialGradient(px, py - r * 0.15, r * 0.05, px, py, r);
-      const cloudAlpha = isDawn ? 0.7 : 0.62;
-      cg.addColorStop(0, `rgba(255,245,230,${cloudAlpha * fade})`);
-      cg.addColorStop(0.4, `rgba(250,230,215,${0.38 * fade})`);
+      if (px < -350 || px > ow + 350 || py < -280 || py > horizon + 120) continue;
+      const r = clampNum(c.radius * this.focal * s / p[2], 10, 420);
+      const fade = clampNum(1 - (p[2] / 8200), 0.08, 0.9);
+      const cg = ctx.createRadialGradient(px, py - r * 0.18, r * 0.04, px, py, r);
+      const cloudAlpha = isDawn ? 0.78 : 0.68;
+      cg.addColorStop(0, `rgba(255,250,240,${cloudAlpha * fade})`);
+      cg.addColorStop(0.3, `rgba(255,240,220,${0.48 * fade})`);
+      cg.addColorStop(0.65, `rgba(250,225,205,${0.18 * fade})`);
       cg.addColorStop(1, 'rgba(235,215,205,0)');
       ctx.fillStyle = cg;
       ctx.beginPath();
-      ctx.ellipse(px, py, r, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, r, r * 0.38, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Second lobe for more volume
       ctx.beginPath();
-      ctx.ellipse(px + r * 0.35, py + r * 0.08, r * 0.62, r * 0.3, 0, 0, Math.PI * 2);
+      ctx.ellipse(px + r * 0.4, py + r * 0.1, r * 0.7, r * 0.32, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

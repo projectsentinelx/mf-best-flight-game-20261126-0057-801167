@@ -16,69 +16,69 @@ export function shotFromQuery() {
 const hdg = (deg) => (deg * Math.PI) / 180;
 
 const SCENES = {
-  // Cover (1-rift.jpg): low through the rift gorge, walls closing, next gate dead ahead,
-  // sun low behind the port shoulder, vapour off the wingtips, HUD alive.
+  // Cover (1-rift.jpg): LOW through the rift gorge, walls closing tight, next gate dead ahead,
+  // sun low behind port shoulder casting long shadows, vapour off wingtips, HUD alive.
   rift: {
     mission: 'canyon',
-    pos: [-520, 0, 80],
-    agl: 42,
-    yaw: hdg(42),
-    pitch: -0.02,
-    roll: -0.28,
-    speed: 172,
-    throttle: 0.88,
+    pos: [-500, 0, 60],
+    agl: 28,
+    yaw: hdg(38),
+    pitch: 0.0,
+    roll: -0.35,
+    speed: 178,
+    throttle: 0.92,
     gate: 1,
-    cam: { back: 20, up: 5.5, side: 4.2 },
+    cam: { back: 16, up: 4.2, side: 5.0 },
     timeOfDay: 'dawn',
   },
-  // Dawn patrol (2-patrol.jpg): banking over the coastal shelf, sea to port glowing,
+  // Dawn patrol (2-patrol.jpg): banking over the coastal shelf, sea to port glowing gold,
   // ridge line to starboard, gate 3 ahead, long vapour trails, instruments lit.
   patrol: {
     mission: 'patrol',
-    pos: [280, 0, -320],
-    agl: 190,
-    yaw: hdg(315),
-    pitch: -0.03,
-    roll: 0.35,
-    speed: 185,
-    throttle: 0.82,
+    pos: [320, 0, -300],
+    agl: 210,
+    yaw: hdg(310),
+    pitch: -0.04,
+    roll: 0.45,
+    speed: 188,
+    throttle: 0.85,
     gate: 2,
-    cam: { back: 24, up: 7.0, side: 3.5 },
+    cam: { back: 22, up: 7.5, side: 4.0 },
     timeOfDay: 'dawn',
   },
   // Cockpit (3-cockpit.jpg): deep in the strike run, canopy bow and HUD combiner glass,
   // pipper on the lead beacon, throttle up, fuel 62%, damage 8%.
   cockpit: {
     mission: 'strike',
-    pos: [-80, 0, -920],
-    agl: 110,
-    yaw: hdg(52),
-    pitch: 0.01,
-    roll: 0.08,
-    speed: 170,
-    throttle: 0.75,
+    pos: [-60, 0, -950],
+    agl: 125,
+    yaw: hdg(55),
+    pitch: 0.02,
+    roll: 0.10,
+    speed: 172,
+    throttle: 0.8,
     gate: 0,
     view: 'cockpit',
     fuel: 0.62,
     damage: 0.08,
     timeOfDay: 'dawn',
   },
-  // Beacon strike (4-strike.jpg): first beacon exploding, aircraft in a hard 55° bank pulling
-  // off target, fireball and smoke rising, wing vapour thick, sun glint on the fire.
+  // Beacon strike (4-strike.jpg): first beacon EXPLODING, aircraft in a hard 60° bank pulling
+  // off target, massive fireball and smoke rising, thick wing vapour, sun glint on the fire.
   strike: {
     mission: 'strike',
-    pos: [160, 0, -680],
-    agl: 65,
-    yaw: hdg(62),
-    pitch: 0.06,
-    roll: 0.62,
-    speed: 190,
-    throttle: 0.96,
+    pos: [140, 0, -700],
+    agl: 55,
+    yaw: hdg(65),
+    pitch: 0.08,
+    roll: 0.75,
+    speed: 195,
+    throttle: 1.0,
     gate: 0,
     boom: true,
     fuel: 0.58,
     damage: 0.12,
-    cam: { back: 18, up: 6.0, side: 5.0 },
+    cam: { back: 15, up: 5.5, side: 5.5 },
     timeOfDay: 'dawn',
   },
   // Development view: the airframe alone, level, so the model can be checked against the brief.
@@ -153,8 +153,8 @@ export function applyShot(game, name) {
     b.alive = false;
     game.mission.hits = 1;
     game.mission.score = 120;
-    game.effects.fireball([b.pos[0], b.ground + 24, b.pos[2]], 1.3);
-    for (let i = 0; i < 9; i++) game.effects.update(0.035);
+    game.effects.fireball([b.pos[0], b.ground + 24, b.pos[2]], 1.5);
+    for (let i = 0; i < 12; i++) game.effects.update(0.035);
   }
   // Settle the chase spring so the aircraft sits where it will in play.
   game.camera.update(0.016, f, game.time);

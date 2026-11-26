@@ -42,25 +42,26 @@ export class Effects {
   // A fireball: one bright core that grows fast and dies, with smoke left behind.
   fireball(pos, scale = 1) {
     this.parts.push({
-      x: pos[0], y: pos[1], z: pos[2], vx: 0, vy: 6, vz: 0,
-      life: 0.55, max: 0.55, size: 7 * scale,
-      color: [1.0, 0.85, 0.55], smoke: false, light: true, grow: 16 * scale,
+      x: pos[0], y: pos[1], z: pos[2], vx: 0, vy: 8, vz: 0,
+      life: 0.6, max: 0.6, size: 8 * scale,
+      color: [1.0, 0.92, 0.6], smoke: false, light: true, grow: 20 * scale,
     });
-    this.burst(pos, [1.0, 0.62, 0.22], Math.round(70 * scale), { speed: 34, life: 1.5, size: 3.2, light: true });
-    this.burst(pos, [0.24, 0.22, 0.20], Math.round(52 * scale), { speed: 13, life: 3.4, size: 5, smoke: true });
+    this.burst(pos, [1.0, 0.75, 0.28], Math.round(90 * scale), { speed: 42, life: 1.8, size: 3.8, light: true });
+    this.burst(pos, [0.95, 0.65, 0.3], Math.round(60 * scale), { speed: 22, life: 2.2, size: 3.0, light: true });
+    this.burst(pos, [0.28, 0.26, 0.24], Math.round(70 * scale), { speed: 16, life: 4.0, size: 5.5, smoke: true });
   }
 
   muzzle(plane) {
     const f = plane.forward();
     const p = [plane.pos[0] + f[0] * 7, plane.pos[1] + f[1] * 7 - 0.6, plane.pos[2] + f[2] * 7];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       this.parts.push({
         x: p[0], y: p[1], z: p[2],
-        vx: f[0] * 60 + (this.rand() - 0.5) * 8,
-        vy: f[1] * 60 + (this.rand() - 0.5) * 8,
-        vz: f[2] * 60 + (this.rand() - 0.5) * 8,
-        life: 0.10, max: 0.1, size: 1.1,
-        color: [1.0, 0.82, 0.42], smoke: false, light: true,
+        vx: f[0] * 70 + (this.rand() - 0.5) * 10,
+        vy: f[1] * 70 + (this.rand() - 0.5) * 10,
+        vz: f[2] * 70 + (this.rand() - 0.5) * 10,
+        life: 0.12, max: 0.12, size: 1.3,
+        color: [1.0, 0.88, 0.45], smoke: false, light: true,
       });
     }
   }
@@ -71,24 +72,32 @@ export class Effects {
     const g = Math.abs(plane.roll);
     const highAlt = plane.radarAlt > 60;
     if (g < 0.75 && highAlt && plane.speed < 120) return;
-    if (this.vapourAcc < (highAlt ? 0.06 : 0.03)) return;
+    if (this.vapourAcc < (highAlt ? 0.05 : 0.025)) return;
     this.vapourAcc = 0;
     for (const t of tips) {
       // Wingtip vortices: tighter, longer-lived at high alt
-      const vortexLife = highAlt ? 1.8 : 0.55;
-      const vortexSize = highAlt ? 0.7 : 0.9;
+      const vortexLife = highAlt ? 2.2 : 0.65;
+      const vortexSize = highAlt ? 0.85 : 1.0;
       this.parts.push({
         x: t[0], y: t[1], z: t[2], vx: 0, vy: 0, vz: 0,
         life: vortexLife, max: vortexLife, size: vortexSize,
-        color: highAlt ? [0.85, 0.9, 1.0] : [0.95, 0.97, 1.0],
+        color: highAlt ? [0.88, 0.92, 1.0] : [0.96, 0.98, 1.0],
         smoke: true, light: false, vortex: highAlt,
       });
       // Contrails at high altitude: faint white streaks
       if (highAlt && plane.speed > 140) {
         this.parts.push({
-          x: t[0], y: t[1], z: t[2], vx: 0, vy: -0.5, vz: 0,
-          life: 3.0, max: 3.0, size: 0.5,
-          color: [0.9, 0.93, 1.0], smoke: true, light: false, contrail: true,
+          x: t[0], y: t[1], z: t[2], vx: 0, vy: -0.4, vz: 0,
+          life: 3.5, max: 3.5, size: 0.6,
+          color: [0.92, 0.95, 1.0], smoke: true, light: false, contrail: true,
+        });
+      }
+      // Low-alt vapour sheets in hard turns
+      if (!highAlt && g > 1.0 && plane.speed > 160) {
+        this.parts.push({
+          x: t[0], y: t[1] - 0.5, z: t[2], vx: 0, vy: -0.8, vz: 0,
+          life: 0.9, max: 0.9, size: 1.2,
+          color: [0.9, 0.93, 1.0], smoke: true, light: false, sheet: true,
         });
       }
     }
@@ -103,12 +112,12 @@ export class Effects {
       p.vy -= (p.smoke ? 1.2 : 9.8) * dt;
       p.vx *= 1 - dt * 0.9; p.vz *= 1 - dt * 0.9;
       if (p.smoke) {
-        p.size += dt * (p.contrail ? 0.8 : 3.4);
-        p.vy += dt * 1.6;
+        p.size += dt * (p.contrail ? 0.9 : p.sheet ? 5.0 : 4.0);
+        p.vy += dt * 1.8;
         // Vortices drift down and spread
         if (p.vortex) {
-          p.vy -= dt * 2.0;
-          p.size += dt * 1.2;
+          p.vy -= dt * 2.5;
+          p.size += dt * 1.5;
         }
       }
       if (p.grow) p.size += dt * p.grow;
@@ -135,9 +144,9 @@ export class Effects {
         const a = clamp(p.life / p.max, 0, 1);
         const c = p.color;
         ctx.globalCompositeOperation = p.light ? 'lighter' : 'source-over';
-        const alpha = p.smoke ? a * 0.20 : a * 0.9;
+        const alpha = p.smoke ? a * 0.22 : a * 0.95;
         // Contrails: thinner, more transparent
-        const finalAlpha = p.contrail ? alpha * 0.3 : alpha;
+        const finalAlpha = p.contrail ? alpha * 0.25 : p.sheet ? alpha * 0.6 : alpha;
         ctx.fillStyle = `rgba(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0},${finalAlpha})`;
         ctx.beginPath();
         ctx.arc(sx, sy, r, 0, Math.PI * 2);

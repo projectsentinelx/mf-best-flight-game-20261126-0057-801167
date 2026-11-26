@@ -363,10 +363,16 @@ export class Hud {
     c.arc(cx, cy, r - 4, 0, Math.PI * 2);
     c.stroke();
     // Glass highlight: instruments look flown, not drawn.
-    c.strokeStyle = 'rgba(255,255,255,0.07)';
-    c.lineWidth = 6;
+    c.strokeStyle = 'rgba(255,255,255,0.08)';
+    c.lineWidth = 8;
     c.beginPath();
-    c.arc(cx, cy, r - 9, Math.PI * 1.12, Math.PI * 1.55);
+    c.arc(cx, cy, r - 11, Math.PI * 1.1, Math.PI * 1.5);
+    c.stroke();
+    // Inner glass reflection ring
+    c.strokeStyle = 'rgba(255,255,255,0.04)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(cx, cy, r - 18, Math.PI * 1.2, Math.PI * 1.45);
     c.stroke();
     this.text(label, cx, cy - r - 14, 10, DIM, 'center', '600', 2.4);
   }
@@ -387,6 +393,11 @@ export class Hud {
     c.fillStyle = AMBER;
     c.beginPath();
     c.arc(cx, cy, 4, 0, Math.PI * 2);
+    c.fill();
+    // Needle base knob
+    c.fillStyle = 'rgba(20,15,8,0.9)';
+    c.beginPath();
+    c.arc(cx, cy, 3, 0, Math.PI * 2);
     c.fill();
   }
 
@@ -470,6 +481,9 @@ export class Hud {
       c.fillRect(bx, by, w2, h2);
       c.fillStyle = color;
       c.fillRect(bx, by + h2 * (1 - frac), w2, h2 * frac);
+      // Glass highlight on bar
+      c.fillStyle = 'rgba(255,255,255,0.06)';
+      c.fillRect(bx, by + h2 * (1 - frac), w2, 2);
       this.text(label, bx + w2 / 2, by + h2 + 13, 9, DIM, 'center', '700', 0.4);
     };
     bar(x + 12, y + 16, 12, hgt - 48, s.plane.throttle, AMBER, 'T');
