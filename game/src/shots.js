@@ -30,15 +30,15 @@ const SCENES = {
   // Dawn patrol over the Sable Coast: sea to port, the mountains to starboard, a gate ahead.
   coast: {
     mission: 'patrol',
-    pos: [-170, 0, -470],
-    agl: 175,
-    yaw: hdg(312),
+    pos: [10, 0, -520],
+    agl: 168,
+    yaw: hdg(320),
     pitch: -0.05,
-    roll: 0.22,
-    speed: 176,
-    throttle: 0.76,
+    roll: 0.20,
+    speed: 178,
+    throttle: 0.78,
     gate: 5,
-    cam: { back: 23, up: 6.4, side: 3.0 },
+    cam: { back: 22, up: 6.2, side: 3.0 },
   },
   // Cockpit: instruments and canopy frame, the ridge beacon ahead.
   cockpit: {
